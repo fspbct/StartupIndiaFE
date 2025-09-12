@@ -312,7 +312,7 @@ const PrivacyPolicyDialog = ({ open, onClose }) => {
     </Dialog>
   );
 };
-  const handleRegister = async (e) => {
+const handleRegister = async (e) => {
   e.preventDefault();
   if (!validate()) return;
 
@@ -326,57 +326,89 @@ const PrivacyPolicyDialog = ({ open, onClose }) => {
   }
 
   try {
-        setLoading(true); // ✅ start loader
-
-    const encryptedPassword = CryptoJS.AES.encrypt(
-      formData.password,
-      process.env.NEXT_PUBLIC_CRYPTO_SECRET_KEY
-    ).toString();
+    setLoading(true); // ✅ Start loader
 
     const res = await axios.post(`${API}/users/register`, {
-      ...formData,
-      password: encryptedPassword,
+      firstName: formData.firstName,
+      lastName: formData.lastName,
+      email: formData.email,
+      contactNumber: formData.contactNumber,
+      password: formData.password, // ✅ No encryption needed
+      role: formData.role || "user",
+      hasAcknowledged: formData.hasAcknowledged
+    }, {
+      timeout: 15000,
+      headers: {
+        'Content-Type': 'application/json'
+      }
     });
 
-   if (res.status === 200) {
-  setOpen(true);
-  setMessage("Registration successful! Please check your email to verify.");
-  setDone(1);
+    // ✅ Check for 201 (Created) instead of 200
+    if (res.status === 201) {
+      // ✅ Show success message using your modal/dialog system
+      setOpen(true);
+      setMessage("Registration successful! Please check your email to verify your account.");
+      setDone(1);
 
-  // ✅ Clear form fields
-  setFormData({
-  firstName: "",
-  lastName: "",
-  email: "",
-  contactNumber: "",
-  password: "",
-  hasAcknowledged:false
-});
+      // ✅ Also show snackbar for immediate feedback
+      setSnackbar({
+        open: true,
+        message: "Registration successful! Check your email to verify your account.",
+        severity: "success",
+      });
 
+      // ✅ Clear form fields
+      setFormData({
+        firstName: "",
+        lastName: "",
+        email: "",
+        contactNumber: "",
+        password: "",
+        confirmPassword: "", // ✅ Don't forget this if you have it
+        hasAcknowledged: false,
+        role: "user" // ✅ Reset role if needed
+      });
 
-  // ✅ Clear captcha
-  setCaptchaToken(null);
+      // ✅ Clear captcha
+      setCaptchaToken(null);
+      // ✅ Delay redirect so message is visible
+      setTimeout(() => {
+          setOpen(false);      // close modal
 
- // Delay redirect so message is visible
-setTimeout(() => {
-  router.push("/login");
-}, 3000); // 3 seconds
-}
+        router.push("/login");
+      }, 3000);
+    }
 
   } catch (err) {
+    console.error("Registration error:", err);
+    
+    // ✅ Clear captcha on error
     setCaptchaToken(null);
+    if (captchaRef.current) {
+      captchaRef.current.reset();
+    }
+
+    // ✅ Get error message
+    const errorMessage = err.response?.data?.message || 
+                        err.message || 
+                        "Registration failed. Please try again.";
+
+    // ✅ Show error in both snackbar and modal
     setSnackbar({
       open: true,
-      message: err.response?.data?.message || "Registration failed",
+      message: errorMessage,
       severity: "error",
     });
-     setOpen(true);
-  setMessage(err.response?.data?.message || "Registration failed");
-  setDone(-1);
-  }finally {
-        setLoading(false); // Hide loader after request finishes (success or error)
-      }
+
+    setOpen(true);
+    setMessage(errorMessage);
+    setDone(-1);
+
+  } finally {
+    setLoading(false); // ✅ Hide loader after request finishes
+  }
 };
+
 
   return (
   <>

@@ -61,75 +61,79 @@ const UserLogin = () => {
     formData.password,
     process.env.NEXT_PUBLIC_CRYPTO_SECRET_KEY
   ).toString();
-  // const handleSubmit = async (e) => {
-  //   e.preventDefault();
-  //   if (!validate()) return;
+  
 
+//   const handleSubmit = async (e) => {
+//   e.preventDefault();
+//   if (!validate()) return;
 
-  //     if (!captchaOk) {
-  //     setSnackbar({
-  //       open: true,
-  //       message: "Please verify captcha",
-  //       severity: "error",
-  //     });
-  //     return;
-  //   }
-    
+//   if (!captchaOk) {
+//     setSnackbar({
+//       open: true,
+//       message: "Please verify captcha",
+//       severity: "error",
+//     });
+//     return;
+//   }
 
-  //   try {
-  //     const res = await axios.post(`${API}/users/login`, {
-  //       ...formData,
-  //       password: encryptedPassword,
-  //     });
+//   try {
+//     const res = await axios.post(`${API}/users/login`, {
+//       ...formData,
+//       password: encryptedPassword,
 
-  //     const data = res.data;
+//     }, {
+//       withCredentials: true // CRITICAL: Add this to login request
+//     });
 
-  //     if (res.status === 200) {
-  //       setSnackbar({
-  //         open: true,
-  //         message: "Login successful!",
-  //         severity: "success",
-  //       });
+//     const data = res.data;
 
-  //       console.log("data:;",data?.user)
-  //       localStorage.setItem("userToken", data?.accessToken);
-  //       localStorage.setItem("user", JSON.stringify(data?.user));
-  // localStorage.setItem("accessToken", data?.accessToken);
-  //       localStorage.setItem("refreshToken", data?.refreshToken);
+//     if (res.status === 200) {
+//       setSnackbar({
+//         open: true,
+//         message: "Login successful!",
+//         severity: "success",
+//       });
 
-  //       // localStorage.setItem("admin", JSON.stringify(data.admin));
-  //       localStorage.setItem("userRole", data?.user?.role);
-  //       setRole(data?.user?.role); // update the context so it's available immediately
-  //       setToken(data?.accessToken);
-  //       setRefreshToken(data?.refreshToken);
+//       console.log("Login data:", data?.user);
+      
+//       // ✅ Only store what the backend actually sends
+//       localStorage.setItem("userToken", data?.accessToken);
+//       localStorage.setItem("user", JSON.stringify(data?.user));
+//       localStorage.setItem("accessToken", data?.accessToken);
+//       localStorage.setItem("userRole", data?.user?.role);
+      
+//       // ✅ DON'T try to store refreshToken from response (it's in httpOnly cookie now)
+//       // localStorage.setItem("refreshToken", data?.refreshToken); // Remove this
+//       // setRefreshToken(data?.refreshToken); // Remove this
 
-  //       setToken(data?.accessToken);
-  //       setRole(data?.user?.role);
+//       // Update context
+//       setRole(data?.user?.role);
+//       setToken(data?.accessToken);
 
-  //       router.push("/register"); // ✅ redirect to user startup form
-  //     } else {
-        
-  //     setCaptchaToken(null);
-  //       setSnackbar({
-  //         open: true,
-  //         message: data.message || "Login failed",
-  //         severity: "error",
-  //       });
-  //     }
-  //   } catch (err) {
-       
-  //     setCaptchaToken(null);
-  //     setSnackbar({
-  //       open: true,
-  //       message: err.response?.data?.message || "Something went wrong!",
-  //       severity: "error",
-  //     });
-  //     console.error(err);
-  //   }
-  // };
+//       setTimeout(() => {
+//   router.push("/register"); // or wherever you want
+// }, 2000);
+//     } else {
+//       setCaptchaToken(null);
+//       setSnackbar({
+//         open: true,
+//         message: data.message || "Login failed",
+//         severity: "error",
+//       });
+//     }
+//   } catch (err) {
+//     setCaptchaToken(null);
+//     setSnackbar({
+//       open: true,
+//       message: err.response?.data?.message || "Something went wrong!",
+//       severity: "error",
+//     });
+//     console.error(err);
+//   }
+// };
 
-
-  const handleSubmit = async (e) => {
+// ✅ Remove AES encryption completely
+const handleSubmit = async (e) => {
   e.preventDefault();
   if (!validate()) return;
 
@@ -143,12 +147,16 @@ const UserLogin = () => {
   }
 
   try {
+    // ✅ Send password directly (HTTPS handles encryption in transit)
     const res = await axios.post(`${API}/users/login`, {
-      ...formData,
-      password: encryptedPassword,
-
+      email: formData.email,
+      password: formData.password, // ✅ No AES encryption
     }, {
-      withCredentials: true // CRITICAL: Add this to login request
+      withCredentials: true,
+      timeout: 10000, // ✅ Add timeout
+      headers: {
+        'Content-Type': 'application/json'
+      }
     });
 
     const data = res.data;
@@ -160,45 +168,45 @@ const UserLogin = () => {
         severity: "success",
       });
 
-      console.log("Login data:", data?.user);
-      
-      // ✅ Only store what the backend actually sends
-      localStorage.setItem("userToken", data?.accessToken);
-      localStorage.setItem("user", JSON.stringify(data?.user));
-      localStorage.setItem("accessToken", data?.accessToken);
-      localStorage.setItem("userRole", data?.user?.role);
-      
-      // ✅ DON'T try to store refreshToken from response (it's in httpOnly cookie now)
-      // localStorage.setItem("refreshToken", data?.refreshToken); // Remove this
-      // setRefreshToken(data?.refreshToken); // Remove this
+      // ✅ Store only necessary data
+      localStorage.setItem("accessToken", data.accessToken);
+      localStorage.setItem("user", JSON.stringify(data.user));
+      localStorage.setItem("userRole", data.user.role);
 
-      // Update context
-      setRole(data?.user?.role);
-      setToken(data?.accessToken);
+      // ✅ Update context
+      setRole(data.user.role);
+      setToken(data.accessToken);
 
       setTimeout(() => {
-  router.push("/register"); // or wherever you want
-}, 2000);
-    } else {
-      setCaptchaToken(null);
-      setSnackbar({
-        open: true,
-        message: data.message || "Login failed",
-        severity: "error",
-      });
+        router.push("/register"); // ✅ Better redirect
+      }, 1000);
     }
   } catch (err) {
     setCaptchaToken(null);
+    
+    // ✅ Handle different error types
+    const errorData = err.response?.data;
+    let message = "Login failed";
+    
+    if (err.response?.status === 423) {
+      message = errorData?.message || "Account temporarily locked";
+    } else if (err.response?.status === 401) {
+      message = errorData?.message || "Invalid credentials";
+    } else if (err.code === 'ECONNABORTED') {
+      message = "Request timeout. Please try again.";
+    }
+
     setSnackbar({
       open: true,
-      message: err.response?.data?.message || "Something went wrong!",
+      message,
       severity: "error",
     });
-    console.error(err);
+    
+    console.error("Login error:", err);
   }
 };
 
-  return (
+return (
     <>
       {/* Snackbar */}
       <Snackbar

@@ -193,7 +193,6 @@ setUserProfile(userprofiledata)
     setUserRole("");
     router.push("/login");
   };
-  console.log('user profile', userProfile)
  const user = {
     name: userProfile.name,
     email: userProfile.email,
@@ -382,7 +381,7 @@ setUserProfile(userprofiledata)
             sx={{ 
               position: "relative", 
               width: { xs: 120, sm: 140, md: 160 }, 
-              height: { xs: 40, sm: 50, md: 56 }
+              height: { xs: 40, sm: 55, md: 70 }
             }}
           >
             <Image
